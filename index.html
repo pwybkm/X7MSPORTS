@@ -1,0 +1,1124 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  ShieldCheck, 
+  Scissors, 
+  Sparkles, 
+  Droplets, 
+  CheckCircle2, 
+  ChevronRight, 
+  Info, 
+  Trash2, 
+  HelpCircle, 
+  RefreshCw, 
+  Sliders, 
+  Eye, 
+  Layers, 
+  Flame, 
+  Clock, 
+  AlertTriangle,
+  Mail,
+  Phone,
+  User,
+  Check
+} from 'lucide-react';
+
+const App = () => {
+  // 선택된 옵션 ID 목록
+  const [selectedOptions, setSelectedOptions] = useState([]);
+  // 현재 호버 중인 부위 ID
+  const [activePart, setActivePart] = useState(null);
+  // 자가 복원 시뮬레이터 슬라이더 값 (0 ~ 100)
+  const [healingProgress, setHealingProgress] = useState(0);
+  // 문의 모달 상태
+  const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+  const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const [quoteForm, setQuoteForm] = useState({ name: '', phone: '', carModel: 'BMW X7 M Sport (2019-2022)', note: '' });
+  // 자주 묻는 질문 아코디언 상태
+  const [openFaq, setOpenFaq] = useState(null);
+  // 알림 토스트 메시지
+  const [toast, setToast] = useState(null);
+
+  // 옵션 데이터 고도화 (난이도, 시간, 설치 팁 추가)
+  const options = [
+    { id: 'hood', name: '후드 PPF', desc: '스톤칩(돌빵) 및 외부 충격 완벽 보호', price: 150000, difficulty: '상', time: '60분', tip: '면적이 매우 넓으므로 2인 이상 시공을 추천하며 윤활제를 충분히 도포해야 합니다.' },
+    { id: 'headlight', name: '헤드라이트 2P', desc: '주행 중 황변 현상 및 스톤칩 파손 예방', price: 50000, difficulty: '중', time: '20분', tip: '헤드라이트의 굴곡에 맞춰 필름을 살짝 당겨주며 헤라로 부드럽게 밀어주세요.' },
+    { id: 'mirror', name: '사이드미러 2P', desc: '초정밀 하프 랩핑으로 돌빵/스크래치 보호', price: 40000, difficulty: '상', time: '30분', tip: '가장 입체적인 부분으로 기포가 생기지 않도록 중앙부터 바깥 방향으로 부착합니다.' },
+    { id: 'bpillar', name: 'B필러 하이그로시 4P', desc: '스월 마크 및 세차 흠집이 가장 잘 생기는 곳 보호', price: 25000, difficulty: '하', time: '15분', tip: '평면이므로 시공이 매우 쉽습니다. 먼지 유입에만 유의해 주세요.' },
+    { id: 'apillar', name: 'A필러 고광택 보호', desc: '주행 시 날아오는 오염물 및 이물질 차단', price: 30000, difficulty: '하', time: '10분', tip: '길쭉한 평면 부위로 가이드를 맞춰 상단부터 하단으로 쓸어내리듯 부착하세요.' },
+    { id: 'cdpillar', name: 'C/D필러 하이그로시 4P', desc: '뒷좌석 승하차 시 발생하는 오염 완벽 방지', price: 35000, difficulty: '하', time: '15분', tip: '먼지를 완전히 제거한 후 전용 헤라를 사용해 한 방향으로만 긁어내세요.' },
+    { id: 'doorcup', name: '도어컵 4P', desc: '문 손잡이 안쪽 손톱 스크래치 누적 방지', price: 15000, difficulty: '하', time: '10분', tip: '안쪽 오목한 곡면이므로 물기를 완전히 빼주는 것이 핵심입니다.' },
+    { id: 'dooredge', name: '도어엣지 4P', desc: '문 열 때 벽이나 기둥에 부딪혀 발생하는 도색 까짐 방지', price: 15000, difficulty: '하', time: '10분', tip: '일정한 간격으로 문 테두리를 감싸 안쪽으로 접어 부착하는 것이 정석입니다.' },
+    { id: 'doorlow', name: '도어하단 로우 크롬', desc: '하차 시 구두 뒷굽 및 이물질로 인한 깊은 긁힘 예방', price: 45000, difficulty: '중', time: '25분', tip: '하부 부착 라인이기 때문에 바닥 먼지가 유입되지 않도록 차량 하부를 꼼꼼히 세척하세요.' },
+    { id: 'gascap', name: '주유구 플레이트 + 커버', desc: '주유 시 장갑이나 주유 총 충격에 의한 상처 보호', price: 15000, difficulty: '하', time: '10분', tip: '주유구 커버 중앙에 맞춰 기포 없이 밀어 부착합니다.' },
+    { id: 'trunk', name: '트렁크리드 (엔트리)', desc: '무거운 짐을 싣고 내릴 때 생기는 쓸림 상처 방지', price: 20000, difficulty: '하', time: '15분', tip: '트렁크를 열고 꺾이는 각도에 맞춰 수평을 조절해 부착해 줍니다.' },
+    { id: 'rearbumper', name: '리어범퍼 인사이드 2P', desc: '하부 오염 및 트렁크 하단 코너 생활 흠집 스캔 방지', price: 30000, difficulty: '중', time: '20분', tip: '곡률이 발생하는 코너 라인은 히팅건이나 헤어드라이어로 열을 살짝 주면 부착이 수월합니다.' },
+  ];
+
+  // 실제 차량 이미지 (X7 스포티 다크 그레이/실버 사이드 뷰 테마)
+  const carImageUrl = "https://images.unsplash.com/photo-1556189250-72ba954cfc2b?q=80&w=2070&auto=format&fit=crop";
+
+  // 정밀 가이드 부위 핫스팟 (실제 이미지 위 부착 부위 매핑)
+  const overlayZones = [
+    { id: 'hood', top: '38%', left: '8%', width: '22%', height: '8%', transform: 'rotate(-8deg)', borderRadius: '12px' },
+    { id: 'headlight', top: '45%', left: '4%', width: '5%', height: '6%', transform: 'skewX(-10deg)', borderRadius: '8px' },
+    { id: 'apillar', top: '22%', left: '38%', width: '6%', height: '22%', transform: 'skewX(-35deg)', borderRadius: '4px' },
+    { id: 'bpillar', top: '24%', left: '52%', width: '4%', height: '20%', transform: 'skewX(-5deg)', borderRadius: '2px' },
+    { id: 'cdpillar', top: '25%', left: '68%', width: '9%', height: '18%', transform: 'skewX(25deg)', borderRadius: '4px' },
+    { id: 'doorcup', top: '46%', left: '47%', width: '3%', height: '3%', borderRadius: '50%' }, 
+    { id: 'doorcup', top: '45%', left: '64%', width: '3%', height: '3%', borderRadius: '50%' }, 
+    { id: 'dooredge', top: '48%', left: '52%', width: '0.8%', height: '25%', borderRadius: '2px' }, 
+    { id: 'dooredge', top: '47%', left: '68%', width: '0.8%', height: '24%', borderRadius: '2px' }, 
+    { id: 'doorlow', top: '75%', left: '35%', width: '35%', height: '6%', borderRadius: '8px' },
+    { id: 'mirror', top: '39%', left: '35%', width: '5%', height: '5%', borderRadius: '50%' },
+    { id: 'gascap', top: '42%', left: '82%', width: '4%', height: '5%', borderRadius: '50%' },
+    { id: 'trunk', top: '35%', left: '92%', width: '4%', height: '12%', transform: 'skewY(20deg)' },
+    { id: 'rearbumper', top: '55%', left: '92%', width: '6%', height: '18%', transform: 'skewX(-10deg)' },
+  ];
+
+  // 토스트 메시지 출력 유틸리티
+  const showToast = (message) => {
+    setToast(message);
+    setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  };
+
+  // 개별 옵션 선택 토글 함수
+  const toggleOption = (id) => {
+    if (selectedOptions.includes(id)) {
+      setSelectedOptions(selectedOptions.filter(item => item !== id));
+      showToast(`${options.find(o => o.id === id)?.name} 선택이 취소되었습니다.`);
+    } else {
+      setSelectedOptions([...selectedOptions, id]);
+      showToast(`${options.find(o => o.id === id)?.name}이(가) 선택 항목에 추가되었습니다.`);
+    }
+  };
+
+  // 전체 선택 / 해제
+  const toggleAll = () => {
+    if (selectedOptions.length === options.length) {
+      setSelectedOptions([]);
+      showToast("모든 선택이 초기화되었습니다.");
+    } else {
+      setSelectedOptions(options.map(o => o.id));
+      showToast("전체 패키지 부위가 선택되었습니다.");
+    }
+  };
+
+  // 스마트 패키지 및 가격 계산 로직
+  const pricingData = useMemo(() => {
+    const rawTotal = selectedOptions.reduce((sum, id) => {
+      const opt = options.find(o => o.id === id);
+      return sum + (opt ? opt.price : 0);
+    }, 0);
+
+    let finalTotal = rawTotal;
+    let discountApplied = 0;
+    let discountType = "없음";
+
+    // 실속 패키지 감지 (도어컵, 도어엣지, 트렁크, B필러)
+    const essentialKeys = ['doorcup', 'dooredge', 'trunk', 'bpillar'];
+    const hasEssentials = essentialKeys.every(k => selectedOptions.includes(k));
+
+    // 전체 풀패키지 감지
+    const isFullPackage = selectedOptions.length === options.length;
+
+    if (isFullPackage) {
+      // 12개 부위 총액 약 48만원 상당 -> 특별 할인 350,000원으로 고정 적용
+      finalTotal = 350000;
+      discountApplied = rawTotal - finalTotal;
+      discountType = "풀패키지 초특가 혜택 (약 27% 특별 할인)";
+    } else if (selectedOptions.length >= 7) {
+      // 7개 이상 복수 부위 선택 시 15% 일괄 할인
+      finalTotal = Math.round((rawTotal * 0.85) / 100) * 100;
+      discountApplied = rawTotal - finalTotal;
+      discountType = "7개 부위 이상 다량 구매 15% 패키지 할인";
+    } else if (hasEssentials) {
+      // 실속 4종 부위 전체 선택 시 15,000원 세트 할인 적용
+      finalTotal = rawTotal - 15000;
+      discountApplied = 15000;
+      discountType = "실속 4종 패키지 결합 할인";
+    } else if (selectedOptions.length >= 3) {
+      // 3개 이상 구매 시 5% 소소한 기본 할인
+      finalTotal = Math.round((rawTotal * 0.95) / 100) * 100;
+      discountApplied = rawTotal - finalTotal;
+      discountType = "3개 부위 이상 기본 결합 5% 할인";
+    }
+
+    // 업그레이드 제안 조건 검사
+    let upgradeSuggestion = null;
+    if (!isFullPackage && selectedOptions.length >= 6 && selectedOptions.length < options.length) {
+      const fullPackagePrice = 350000;
+      const potentialExtra = fullPackagePrice - finalTotal;
+      if (potentialExtra <= 80000) {
+        upgradeSuggestion = {
+          type: "full",
+          message: `현재 금액에서 단 ${potentialExtra.toLocaleString()}원만 더하면 남은 모든 부위(${options.length - selectedOptions.length}개)를 풀패키지 할인 혜택으로 모두 든든하게 시공할 수 있습니다!`
+        };
+      }
+    } else if (!hasEssentials && selectedOptions.length >= 2) {
+      // 실속 세트 중 몇 가지만 선택한 경우 유도
+      const missingEssentials = essentialKeys.filter(k => !selectedOptions.includes(k));
+      if (missingEssentials.length === 1) {
+        const missingName = options.find(o => o.id === missingEssentials[0])?.name;
+        upgradeSuggestion = {
+          type: "essential",
+          message: `'${missingName}' 부위만 더 추가하시면 실속 패키지 자동 결합 할인(15,000원 즉시 할인)이 적용됩니다!`
+        };
+      }
+    }
+
+    return {
+      rawTotal,
+      finalTotal,
+      discountApplied,
+      discountType,
+      upgradeSuggestion
+    };
+  }, [selectedOptions]);
+
+  // 견적 신청 폼 핸들러
+  const handleQuoteSubmit = (e) => {
+    e.preventDefault();
+    if (!quoteForm.name || !quoteForm.phone) {
+      showToast("이름과 연락처를 입력해 주세요.");
+      return;
+    }
+    setQuoteSubmitted(true);
+    setTimeout(() => {
+      setQuoteSubmitted(false);
+      setIsQuoteModalOpen(false);
+      // 신청 완료 후 폼 초기화 및 장바구니 리셋 가능
+      setQuoteForm({ name: '', phone: '', carModel: 'BMW X7 M Sport (2019-2022)', note: '' });
+      showToast("견적 및 재단 신청 접수가 정상적으로 완료되었습니다!");
+    }, 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-neutral-950 text-white font-sans selection:bg-sky-500 selection:text-white">
+      
+      {/* 토스트 알림창 */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-neutral-900 border-l-4 border-sky-500 text-white px-5 py-3 rounded-lg shadow-2xl flex items-center gap-3 animate-bounce max-w-sm">
+          <CheckCircle2 className="w-5 h-5 text-sky-400 shrink-0" />
+          <span className="text-sm font-medium">{toast}</span>
+        </div>
+      )}
+
+      {/* 1. 메인 고품격 헤더 & 비주얼 */}
+      <header className="relative w-full min-h-[90vh] flex flex-col items-center justify-between overflow-hidden border-b border-neutral-900 px-6 py-12">
+        {/* 프리미엄 스튜디오 백그라운드 */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-neutral-900 via-neutral-950 to-neutral-950 pointer-events-none"></div>
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-6xl h-[500px] bg-sky-900/10 blur-[150px] rounded-full pointer-events-none"></div>
+        
+        {/* 상단 네비바 가이드 */}
+        <div className="relative z-10 w-full max-w-7xl flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <span className="font-black text-2xl tracking-tighter text-white">SHIELD<span className="text-sky-500">GOOD</span></span>
+            <span className="text-[10px] uppercase font-bold bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded tracking-widest">Premium PPF</span>
+          </div>
+          <div className="hidden md:flex items-center gap-6 text-sm text-neutral-400 font-medium">
+            <a href="#simulator" className="hover:text-white transition-colors">실시간 시뮬레이터</a>
+            <a href="#technology" className="hover:text-white transition-colors">제품 기술력</a>
+            <a href="#packages" className="hover:text-white transition-colors">추천 구성</a>
+            <a href="#faq" className="hover:text-white transition-colors">자주 묻는 질문</a>
+          </div>
+          <a href="#simulator" className="bg-sky-500 hover:bg-sky-400 text-black font-extrabold text-xs px-4 py-2.5 rounded-full transition-all tracking-tight">
+            내 맞춤 견적 짜기
+          </a>
+        </div>
+
+        {/* 메인 헤드라인 슬로건 */}
+        <div className="relative z-10 text-center max-w-4xl mx-auto my-auto pt-10">
+          <div className="inline-flex items-center gap-2 bg-neutral-900/80 border border-neutral-800 rounded-full px-4 py-1.5 mb-6">
+            <span className="flex h-2 w-2 rounded-full bg-sky-400 animate-ping"></span>
+            <span className="text-xs font-semibold tracking-wide text-neutral-300">BMW X7 M Sport 2019~2022 완벽 전용 정밀 재단</span>
+          </div>
+          <h1 className="text-5xl md:text-8xl font-black tracking-tight leading-none mb-8">
+            차량 가치를 지키는<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-sky-200 to-white">최정밀 실차 보호막</span>
+          </h1>
+          <p className="text-neutral-400 text-lg md:text-2xl max-w-3xl mx-auto font-light leading-relaxed mb-10">
+            손잡이 안쪽 잔기스부터 도로 위의 무서운 스톤칩까지.<br className="hidden md:block"/>
+            고광택 자가복원 기능을 갖춘 최상급 고신축 TPU 원단으로 순정 외관 그대로 철저히 지킵니다.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+            <a href="#simulator" className="w-full sm:w-auto bg-white hover:bg-neutral-100 text-black font-bold px-8 py-4 rounded-xl transition-all shadow-xl shadow-white/5 flex items-center justify-center gap-2">
+              실차 배치 시뮬레이터 체험 <ChevronRight className="w-5 h-5" />
+            </a>
+            <a href="#technology" className="w-full sm:w-auto bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 font-bold px-8 py-4 rounded-xl transition-all flex items-center justify-center gap-2">
+              복원성 테스트 스크롤
+            </a>
+          </div>
+        </div>
+
+        {/* 하단 브랜드 미학 요소 */}
+        <div className="relative z-10 w-full max-w-7xl grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 border-t border-neutral-900 pt-8 text-left">
+          {[
+            { label: "원단 소재", val: "Premium TPU 100%" },
+            { label: "황변 대응력", val: "Extreme Anti-Yellowing" },
+            { label: "정밀 설계 데이터", val: "3D Laser Scan Fit" },
+            { label: "주요 특징", val: "자가 열 복원 (Self-Healing)" }
+          ].map((item, idx) => (
+            <div key={idx} className="p-3">
+              <p className="text-xs text-neutral-500 font-bold tracking-widest uppercase mb-1">{item.label}</p>
+              <p className="text-sm text-neutral-200 font-semibold">{item.val}</p>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      {/* 2. 제품 핵심 테크놀로지 및 자가복원 가상 체험 섹션 */}
+      <section id="technology" className="py-24 px-6 max-w-7xl mx-auto border-b border-neutral-900">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
+          
+          {/* 테크 설명 */}
+          <div className="lg:col-span-5 space-y-8">
+            <div className="inline-block bg-sky-900/30 text-sky-400 font-extrabold text-xs px-3 py-1.5 rounded">
+              TECHNOLOGY FOCUS
+            </div>
+            <h2 className="text-4xl font-extrabold tracking-tight leading-tight">
+              자가 열 복원 필름으로<br />
+              <span className="text-sky-400">잔기스는 흔적도 없이</span>
+            </h2>
+            <p className="text-neutral-400 leading-relaxed font-light">
+              SHIELDGOOD Premium PPF 필름은 고밀도 가교 구조의 우레탄 레이어로 코팅되어, 세차 브러시 질이나 일상적인 타올 버핑에 의한 마이크로 스크래치 발생 시 엔진 열기나 따뜻한 미온수가 닿으면 자동으로 팽창하며 상처를 치유합니다.
+            </p>
+            
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-sky-950 text-sky-400 rounded-lg shrink-0 mt-0.5">
+                  <Flame className="w-5 h-5 animate-pulse" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-neutral-200">60°C 열복원 특수 코팅</h4>
+                  <p className="text-xs text-neutral-500 mt-1">상온 및 미온수, 혹은 헤어드라이어 열기로도 가볍게 스크래치가 지워집니다.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-sky-950 text-sky-400 rounded-lg shrink-0 mt-0.5">
+                  <Droplets className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-neutral-200">초발수 차단 및 방오막</h4>
+                  <p className="text-xs text-neutral-500 mt-1">타르, 벌레 사체, 새 배설물 등 고착되기 쉬운 산성 오염 물질로부터 순정 도장을 안전하게 방어합니다.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 자가복원 시뮬레이터 가상 위젯 (드래그 체험) */}
+          <div className="lg:col-span-7 bg-neutral-900/50 border border-neutral-800 rounded-3xl p-8 relative overflow-hidden">
+            <div className="absolute top-4 right-4 flex items-center gap-1.5 text-xs text-neutral-500 bg-black/40 px-3 py-1.5 rounded-full border border-neutral-800">
+              <Sliders className="w-3.5 h-3.5" />
+              <span>체험형 슬라이더 위젯</span>
+            </div>
+            
+            <h3 className="text-lg font-bold mb-2 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-sky-400" />
+              실시간 자가 복원(Self-Healing) 인터랙티브 체험
+            </h3>
+            <p className="text-xs text-neutral-500 mb-6">하단 슬라이더를 우측(가열 활성화)으로 밀어 필름 손상이 어떻게 지워지는지 느껴보세요.</p>
+            
+            {/* 시각화 가상 패널 */}
+            <div className="relative h-48 bg-neutral-950 rounded-2xl border border-neutral-800 overflow-hidden flex flex-col justify-center items-center">
+              
+              {/* 기저 순정 카 페인트 바닥면 (블랙 하이그로시 모델링 가상) */}
+              <div className="absolute inset-0 bg-gradient-to-tr from-neutral-950 via-neutral-900 to-neutral-950"></div>
+              
+              {/* 스크래치 그래픽 (healingProgress 가 높을수록 오파시티와 너비가 줄어듦) */}
+              <div 
+                className="absolute w-3/4 h-0.5 bg-neutral-300 blur-[0.5px] transition-all duration-300" 
+                style={{ 
+                  opacity: Math.max(0, 1 - (healingProgress / 100)),
+                  transform: `rotate(${-5 + (healingProgress * 0.05)}deg) scaleY(${Math.max(0, 1 - (healingProgress / 70))})`,
+                  filter: `drop-shadow(0 0 2px rgba(255, 255, 255, ${Math.max(0, 0.8 - (healingProgress / 100))}))`
+                }}
+              ></div>
+              <div 
+                className="absolute w-1/2 h-[1px] bg-neutral-400/80 blur-[1px] transition-all duration-300" 
+                style={{ 
+                  opacity: Math.max(0, 0.7 - (healingProgress / 80)),
+                  transform: `rotate(${15 - (healingProgress * 0.1)}deg) translateY(12px) scaleX(${Math.max(0, 1 - (healingProgress / 50))})`
+                }}
+              ></div>
+
+              {/* 가열 온도 기호 및 불꽃 광풍 표현 */}
+              <div 
+                className="absolute inset-0 bg-sky-500/5 mix-blend-screen transition-opacity duration-300 flex items-center justify-center"
+                style={{ opacity: healingProgress / 100 }}
+              >
+                <div className="text-center">
+                  <Flame className="w-8 h-8 mx-auto text-orange-500 animate-bounce" style={{ filter: 'drop-shadow(0 0 8px rgba(249,115,22,0.6))' }} />
+                  <span className="text-xs font-bold text-sky-400 mt-2 block">온도 상승 & 자가 복원 중...</span>
+                </div>
+              </div>
+
+              {/* 결과물 깨끗한 텍스트 가이드 */}
+              <div 
+                className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity duration-500"
+                style={{ opacity: healingProgress > 95 ? 1 : 0, pointerEvents: 'none' }}
+              >
+                <div className="text-center px-4">
+                  <Check className="w-10 h-10 mx-auto text-emerald-400 bg-emerald-950/80 p-2 rounded-full border border-emerald-500 mb-2" />
+                  <span className="text-sm font-bold text-white">복원 완료! 스크래치 완전 제거됨</span>
+                  <p className="text-[10px] text-neutral-400 mt-1">실제 차량에서도 태양광 열이나 미온수에 노출 시 이와 동일하게 원상복구됩니다.</p>
+                </div>
+              </div>
+
+              {/* 기본 안내 라벨 */}
+              {healingProgress === 0 && (
+                <div className="absolute top-4 left-4 bg-red-950/40 border border-red-900 text-red-400 text-[10px] font-bold px-2.5 py-1 rounded">
+                  상태: 타월 버핑 미세 기스 노출됨
+                </div>
+              )}
+            </div>
+
+            {/* 슬라이더 컨트롤러 */}
+            <div className="mt-6 space-y-2">
+              <div className="flex justify-between text-xs text-neutral-400">
+                <span>상온 상태 (손상 노출)</span>
+                <span className="font-bold text-sky-400">{healingProgress}% 열 가열 활성화</span>
+              </div>
+              <input 
+                type="range" 
+                min="0" 
+                max="100" 
+                value={healingProgress} 
+                onChange={(e) => setHealingProgress(parseInt(e.target.value))}
+                className="w-full h-2 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-sky-500 transition-colors"
+              />
+              <div className="flex justify-between text-[10px] text-neutral-500">
+                <span>버프 스크래치 상태</span>
+                <span>히팅 및 미온수 인가 효과</span>
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setHealingProgress(0)}
+              className="mt-4 text-xs text-neutral-400 hover:text-white flex items-center gap-1.5 transition-colors mx-auto"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> 스크래치 다시 유발하기
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 3. 메인 인터랙티브 시뮬레이터 & 실시간 가격 계산기 */}
+      <section id="simulator" className="py-24 bg-neutral-900 border-b border-neutral-800 scroll-mt-6">
+        <div className="max-w-7xl mx-auto px-6">
+          
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <span className="text-sky-500 text-xs font-bold tracking-widest uppercase">INTERACTIVE CALCULATOR</span>
+            <h2 className="text-3xl md:text-4xl font-black mt-2">X7 3D 가상 보호 부위 설계도</h2>
+            <p className="text-neutral-400 text-sm mt-3">
+              원하는 보호 부위를 이미지 핫스팟 혹은 목록에서 직접 터치하여 가상 설계해 보세요. 장바구니에 담기며 실시간 패키지 최적 할인가가 적용됩니다.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            
+            {/* 좌측: 실시간 차량 핫스팟 뷰어 (Lg: 7컬럼 배분) */}
+            <div className="w-full lg:col-span-7 lg:sticky lg:top-8">
+              
+              {/* 이미지 헤더 바 */}
+              <div className="flex justify-between items-center mb-4 bg-neutral-950 p-4 rounded-t-2xl border-x border-t border-neutral-800">
+                <div>
+                  <span className="text-xs font-bold text-neutral-500">측면 매핑 시뮬레이터</span>
+                  <h3 className="text-base font-bold text-white">BMW X7 M Sport (2019-2022)</h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2.5 h-2.5 rounded-full ${activePart ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8] animate-pulse' : 'bg-neutral-600'}`}></div>
+                  <span className="text-xs font-mono font-medium text-neutral-400">
+                    {activePart ? `부위 스캔: [${options.find(o => o.id === activePart)?.name}]` : '포인터 오버 대기중'}
+                  </span>
+                </div>
+              </div>
+
+              {/* 이미지 뷰어 박스 */}
+              <div className="relative aspect-[16/9] bg-black border-x border-b border-neutral-800 overflow-hidden shadow-2xl group">
+                {/* 메인 카 일러스트/사진 백그라운드 */}
+                <img 
+                  src={carImageUrl} 
+                  alt="BMW X7 PPF 시뮬레이터 메인 이미지" 
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-[1.02]"
+                />
+                
+                {/* 실크 필터링 (오버레이 영역 집중을 위한 암막) */}
+                <div className="absolute inset-0 bg-neutral-950/40 pointer-events-none transition-opacity duration-300"></div>
+
+                {/* 기술적인 매핑 백그라운드 격자 테마 */}
+                <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:30px_30px] pointer-events-none"></div>
+
+                {/* 핫스팟 오버레이 핀 및 영역 렌더링 */}
+                {overlayZones.map((zone, idx) => {
+                  const isHovered = activePart === zone.id;
+                  const isSelected = selectedOptions.includes(zone.id);
+                  const isFull = selectedOptions.length === options.length;
+                  const activeState = isHovered || isSelected || isFull;
+
+                  return (
+                    <button
+                      key={`${zone.id}-${idx}`}
+                      onMouseEnter={() => setActivePart(zone.id)}
+                      onMouseLeave={() => setActivePart(null)}
+                      onClick={() => toggleOption(zone.id)}
+                      className={`absolute transition-all duration-300 cursor-pointer focus:outline-none ${
+                        activeState 
+                          ? isSelected 
+                            ? 'bg-sky-500/40 border-sky-400 shadow-[0_0_15px_rgba(56,189,248,0.7)] z-20 border-2'
+                            : 'bg-neutral-100/40 border-neutral-200 shadow-[0_0_10px_rgba(255,255,255,0.4)] z-10 border'
+                          : 'bg-sky-500/5 border border-sky-500/20 opacity-40 z-0'
+                      }`}
+                      style={{
+                        top: zone.top,
+                        left: zone.left,
+                        width: zone.width,
+                        height: zone.height,
+                        transform: zone.transform || 'none',
+                        borderRadius: zone.borderRadius || '0px',
+                      }}
+                      title={`${options.find(o => o.id === zone.id)?.name} - 클릭하여 토글`}
+                    >
+                      {/* 중앙 인디케이터 점 */}
+                      {!activeState && (
+                        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-sky-400/80 animate-ping"></span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {/* 하단 단축 지표 */}
+                <div className="absolute bottom-4 left-4 bg-neutral-900/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-neutral-800 text-[11px] text-neutral-400 flex items-center gap-2">
+                  <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                  <span>이미지 영역을 클릭하면 즉시 장바구니에 담깁니다.</span>
+                </div>
+              </div>
+
+              {/* 하단 기술 공정 유의사항 */}
+              <div className="mt-4 p-4 bg-neutral-950 rounded-xl border border-neutral-800/80 text-xs text-neutral-400 flex items-start gap-3">
+                <Info className="w-5 h-5 text-sky-500 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-semibold text-neutral-300">정밀 3D 모델 설계 및 재단 기준 안내</p>
+                  <p>
+                    저희 SHIELDGOOD은 <strong className="text-sky-400">BMW X7 LCI 이전 M Sport 패키지 차량 범퍼 및 파츠 형상</strong>을 초정밀 계측하여 설계했습니다. 일반 퓨어 럭셔리 라인 모델의 전후면 범퍼 형상과는 차이가 있을 수 있으므로 구매 전 반드시 대조를 부탁드립니다.
+                  </p>
+                </div>
+              </div>
+
+              {/* 자가 설치 난이도 스펙트럼 안내 */}
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                {[
+                  { level: "하 (Easy)", color: "text-emerald-400 bg-emerald-950/20 border-emerald-900/50", desc: "도어컵, 도어엣지, 주유구 등 누구나 5분 컷 가능" },
+                  { level: "중 (Normal)", color: "text-amber-400 bg-amber-950/20 border-amber-900/50", desc: "라이트, 필러 등 굴곡 적응 훈련 필요 부위" },
+                  { level: "상 (Hard)", color: "text-rose-400 bg-rose-950/20 border-rose-900/50", desc: "후드, 사이드미러 등 고도의 텐션 조절 요구" }
+                ].map((dif, idx) => (
+                  <div key={idx} className={`p-3 rounded-xl border ${dif.color}`}>
+                    <p className="text-xs font-bold mb-1">{dif.level}</p>
+                    <p className="text-[10px] leading-relaxed opacity-80">{dif.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+            </div>
+
+            {/* 우측: 정교한 옵션 리스트 및 실시간 견적서 (Lg: 5컬럼 배분) */}
+            <div className="w-full lg:col-span-5 space-y-4">
+              
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-sky-500" />
+                  부위별 선택지 ({selectedOptions.length}/{options.length})
+                </h3>
+                <button 
+                  onClick={toggleAll}
+                  className="text-xs font-semibold text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-700 bg-neutral-950 px-3 py-1.5 rounded-lg transition-colors"
+                >
+                  {selectedOptions.length === options.length ? "전체 해제" : "모든 부위 선택"}
+                </button>
+              </div>
+
+              {/* 스크롤 가능한 옵션 박스 */}
+              <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+                {options.map((opt) => {
+                  const isSelected = selectedOptions.includes(opt.id);
+                  const isHovered = activePart === opt.id;
+                  
+                  // 난이도별 배지 색상 지정
+                  const diffColor = opt.difficulty === '상' 
+                    ? 'bg-rose-950 text-rose-400 border-rose-900' 
+                    : opt.difficulty === '중'
+                    ? 'bg-amber-950 text-amber-400 border-amber-900'
+                    : 'bg-emerald-950 text-emerald-400 border-emerald-900';
+
+                  return (
+                    <div
+                      key={opt.id}
+                      onMouseEnter={() => setActivePart(opt.id)}
+                      onMouseLeave={() => setActivePart(null)}
+                      onClick={() => toggleOption(opt.id)}
+                      className={`group p-4 rounded-xl border transition-all duration-300 cursor-pointer flex gap-4 items-start ${
+                        isSelected 
+                          ? 'bg-sky-950/20 border-sky-500/80 shadow-[0_0_12px_rgba(56,189,248,0.1)]' 
+                          : isHovered
+                          ? 'bg-neutral-900 border-neutral-700'
+                          : 'bg-neutral-950 border-neutral-850 hover:border-neutral-800'
+                      }`}
+                    >
+                      {/* 체크 박스 서클 */}
+                      <div className={`mt-1 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
+                        isSelected 
+                          ? 'bg-sky-500 border-sky-400 text-black' 
+                          : 'border-neutral-700 group-hover:border-neutral-500'
+                      }`}>
+                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      </div>
+
+                      {/* 옵션 텍스트 설명 */}
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className={`text-sm font-bold tracking-tight ${isSelected ? 'text-sky-400' : 'text-neutral-200'}`}>
+                            {opt.name}
+                          </h4>
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded border font-semibold ${diffColor}`}>
+                            난이도: {opt.difficulty}
+                          </span>
+                          <span className="text-[9px] bg-neutral-900 border border-neutral-800 text-neutral-400 px-1.5 py-0.5 rounded flex items-center gap-1">
+                            <Clock className="w-2.5 h-2.5" />
+                            {opt.time}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-neutral-500 leading-normal">{opt.desc}</p>
+                        
+                        {/* 시공 팁 텍스트 (호버 혹은 선택 시 부드럽게 강조 노출) */}
+                        {(isHovered || isSelected) && (
+                          <div className="pt-1.5 mt-1.5 border-t border-neutral-900 text-[10px] text-sky-300/80 leading-relaxed font-light">
+                            <strong>시공 Tip:</strong> {opt.tip}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 단가 */}
+                      <div className="text-right shrink-0">
+                        <span className="text-sm font-mono font-bold">{opt.price.toLocaleString()}</span>
+                        <span className="text-xs text-neutral-500 ml-0.5">원</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* 스마트 패키지 제안 메시지 탑재 (우수 고객 업셀 유도 및 혜택 제공) */}
+              {pricingData.upgradeSuggestion && (
+                <div className="bg-sky-950/40 border border-sky-500/30 p-4 rounded-xl text-xs space-y-1.5 animate-pulse">
+                  <div className="flex items-center gap-1 text-sky-400 font-bold">
+                    <Sparkles className="w-4 h-4" />
+                    <span>실시간 결합 혜택 레이더 감지!</span>
+                  </div>
+                  <p className="text-neutral-300 leading-relaxed">{pricingData.upgradeSuggestion.message}</p>
+                  {pricingData.upgradeSuggestion.type === "full" && (
+                    <button 
+                      onClick={() => setSelectedOptions(options.map(o => o.id))}
+                      className="text-[10px] font-extrabold text-black bg-sky-400 hover:bg-sky-300 px-3 py-1.5 rounded transition-all mt-1"
+                    >
+                      지금 풀패키지 특가(35만 원)로 전환하기
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* 실시간 가상 임시 견적 계산서 */}
+              <div className="bg-neutral-950 border border-neutral-800 p-6 rounded-2xl space-y-4">
+                <h4 className="text-xs font-bold text-neutral-400 uppercase tracking-widest pb-3 border-b border-neutral-900">
+                  실시간 견적서 요약
+                </h4>
+                
+                <div className="space-y-2.5 text-sm">
+                  <div className="flex justify-between text-neutral-400">
+                    <span>선택 부위 수</span>
+                    <span className="font-semibold text-white">{selectedOptions.length}개 부위 선택</span>
+                  </div>
+                  <div className="flex justify-between text-neutral-400">
+                    <span>정가 합계액</span>
+                    <span className="font-mono">{pricingData.rawTotal.toLocaleString()}원</span>
+                  </div>
+                  
+                  {pricingData.discountApplied > 0 && (
+                    <div className="flex justify-between text-emerald-400 text-xs bg-emerald-950/20 px-3 py-1.5 rounded border border-emerald-900/30">
+                      <span>할인 적용 ({pricingData.discountType})</span>
+                      <span className="font-mono font-bold">-{pricingData.discountApplied.toLocaleString()}원</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-4 border-t border-neutral-900 flex items-baseline justify-between">
+                  <span className="text-sm font-bold text-neutral-300">최종 혜택 적용가</span>
+                  <div className="text-right">
+                    <span className="text-2xl md:text-3xl font-black font-mono text-sky-400">
+                      {pricingData.finalTotal.toLocaleString()}
+                    </span>
+                    <span className="text-sm text-neutral-400 font-bold ml-1">원</span>
+                  </div>
+                </div>
+
+                {/* 주문/문의 버튼 */}
+                <button
+                  onClick={() => {
+                    if (selectedOptions.length === 0) {
+                      showToast("최소 1개 이상의 보호 부위를 선택해 주세요.");
+                    } else {
+                      setIsQuoteModalOpen(true);
+                    }
+                  }}
+                  disabled={selectedOptions.length === 0}
+                  className={`w-full py-4 rounded-xl font-bold transition-all text-center flex items-center justify-center gap-2 ${
+                    selectedOptions.length > 0
+                      ? 'bg-sky-500 hover:bg-sky-400 text-black shadow-lg shadow-sky-500/10'
+                      : 'bg-neutral-900 text-neutral-500 border border-neutral-800 cursor-not-allowed'
+                  }`}
+                >
+                  <ShieldCheck className="w-5 h-5" />
+                  맞춤 정밀 컷 패키지 신청하기
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* 4. MD 추천 베스트 고정 패키지 */}
+      <section id="packages" className="py-24 px-6 max-w-7xl mx-auto scroll-mt-6">
+        <div className="text-center mb-16">
+          <span className="text-sky-500 text-xs font-bold tracking-widest uppercase">BEST SELLER PACKAGES</span>
+          <h2 className="text-3xl md:text-4xl font-extrabold mt-2">고객 선호도가 검증된 대표 패키지</h2>
+          <p className="text-neutral-400 text-sm mt-3">일일이 부위를 고르기 어려우시다면, 베스트 콤비네이션 구성을 추천합니다.</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* 실속 베이직 4종 패키지 */}
+          <div className="bg-neutral-900/40 border border-neutral-800 hover:border-neutral-700 p-8 rounded-3xl relative overflow-hidden flex flex-col justify-between transition-all">
+            <div>
+              <span className="text-[10px] bg-neutral-800 text-neutral-300 font-bold px-3 py-1 rounded-full uppercase tracking-wider">가성비 위주</span>
+              <h3 className="text-xl font-black mt-4">실속 베이직 4종</h3>
+              <p className="text-xs text-neutral-500 mt-2 pb-6 border-b border-neutral-800">생활 스크래치 상습 누적 핵심 구역 방어</p>
+              
+              <ul className="space-y-4 py-6">
+                {[
+                  { name: "도어컵 4P", desc: "손톱 기스 누적 방지" },
+                  { name: "도어엣지 4P", desc: "도어 끝부분 찍힘 차단" },
+                  { name: "트렁크리드", desc: "물건 선적 시 쓸림 보호" },
+                  { name: "B필러 하이그로시 4P", desc: "하이그로시 잔흠집 예방" }
+                ].map((item, idx) => (
+                  <li key={idx} className="flex items-start text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-sky-500 shrink-0 mr-3 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-neutral-300">{item.name}</span>
+                      <p className="text-[10px] text-neutral-500 mt-0.5">{item.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-6 border-t border-neutral-800">
+              <div className="flex justify-between items-baseline mb-4">
+                <span className="text-xs text-neutral-400">정가 합산 대비 21% 세이브</span>
+                <div>
+                  <span className="text-2xl font-mono font-black text-white">55,000</span>
+                  <span className="text-xs text-neutral-400 ml-0.5">원</span>
+                </div>
+              </div>
+              <button 
+                onClick={() => {
+                  setSelectedOptions(['doorcup', 'dooredge', 'trunk', 'bpillar']);
+                  showToast("실속 베이직 4종 패키지가 장바구니에 담겼습니다. 상단 시뮬레이터를 확인해 보세요!");
+                  document.getElementById('simulator')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="w-full py-3 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 hover:border-neutral-700 rounded-xl text-xs font-bold transition-all text-neutral-200"
+              >
+                본 구성 선택 적용하기
+              </button>
+            </div>
+          </div>
+
+          {/* 프리미엄 올인원 풀패키지 (대표 시그니처) */}
+          <div className="bg-gradient-to-b from-neutral-900 to-sky-950/20 border-2 border-sky-500/50 p-8 rounded-3xl relative overflow-hidden flex flex-col justify-between transition-all shadow-[0_0_35px_rgba(56,189,248,0.08)] scale-[1.03] lg:-translate-y-2">
+            <div className="absolute top-0 right-0 bg-sky-500 text-black text-[10px] font-black tracking-widest px-4 py-1 rounded-bl-xl uppercase">
+              가장 강력한 추천
+            </div>
+            
+            <div>
+              <span className="text-[10px] bg-sky-950 text-sky-400 font-bold px-3 py-1 rounded-full uppercase tracking-wider">풀보디 케어</span>
+              <h3 className="text-2xl font-black mt-4 text-sky-400">프리미엄 세트 (전체 부위)</h3>
+              <p className="text-xs text-neutral-400 mt-2 pb-6 border-b border-neutral-800/80">전면 스톤칩 집중 케어 및 측후면 필러 포함 토탈 보호 패키지</p>
+              
+              <ul className="space-y-4 py-6">
+                {[
+                  { name: "후드 전체 커버", desc: "최전방 스톤칩 보호막" },
+                  { name: "헤드라이트 + 사이드미러", desc: "황변 및 비행 오염 차단" },
+                  { name: "A/B/C/D 필러 전체", desc: "하이그로시 광택 완벽 유지" },
+                  { name: "도어 전체 (컵/엣지/하단) + 트렁크 + 리어범퍼 + 주유구", desc: "생활 밀착형 스크래치 완전 방어" }
+                ].map((item, idx) => (
+                  <li key={idx} className="flex items-start text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mr-3 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-neutral-200">{item.name}</span>
+                      <p className="text-[10px] text-neutral-400 mt-0.5">{item.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-6 border-t border-neutral-800/80">
+              <div className="flex justify-between items-baseline mb-4">
+                <span className="text-xs text-sky-400/80">개별 가 합계 대비 약 27% 파격 세이브</span>
+                <div>
+                  <span className="text-3xl font-mono font-black text-sky-400">350,000</span>
+                  <span className="text-xs text-neutral-400 ml-0.5">원</span>
+                </div>
+              </div>
+              <button 
+                onClick={() => {
+                  setSelectedOptions(options.map(o => o.id));
+                  showToast("프리미엄 전체 패키지(풀 구성)가 장바구니에 담겼습니다!");
+                  document.getElementById('simulator')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="w-full py-3 bg-sky-500 hover:bg-sky-400 text-black rounded-xl text-xs font-bold transition-all"
+              >
+                풀 패키지 선택 적용하기
+              </button>
+            </div>
+          </div>
+
+          {/* 오프로드/캠핑 최적 하부 크롬 패키지 */}
+          <div className="bg-neutral-900/40 border border-neutral-800 hover:border-neutral-700 p-8 rounded-3xl relative overflow-hidden flex flex-col justify-between transition-all">
+            <div>
+              <span className="text-[10px] bg-neutral-800 text-neutral-300 font-bold px-3 py-1 rounded-full uppercase tracking-wider">주말 야외 활동 특화</span>
+              <h3 className="text-xl font-black mt-4">캠퍼 & 러기지 전용 5종</h3>
+              <p className="text-xs text-neutral-500 mt-2 pb-6 border-b border-neutral-800">캠핑 장비 적재 및 승하차 시 진흙, 흠집 상처 완전 대비</p>
+              
+              <ul className="space-y-4 py-6">
+                {[
+                  { name: "리어범퍼 인사이드 2P", desc: "무거운 아이스박스 긁힘 방지" },
+                  { name: "트렁크리드", desc: "하역 테두리 쓸림 보호" },
+                  { name: "도어하단 로우 크롬 4P", desc: "승하차 흙먼지 긁힘 방어" },
+                  { name: "도어엣지 4P", desc: "캠핑장 좁은 간격 문콕 방지" },
+                  { name: "사이드미러 2P", desc: "나뭇가지 스침 예방" }
+                ].map((item, idx) => (
+                  <li key={idx} className="flex items-start text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-sky-500 shrink-0 mr-3 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-neutral-300">{item.name}</span>
+                      <p className="text-[10px] text-neutral-500 mt-0.5">{item.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-6 border-t border-neutral-800">
+              <div className="flex justify-between items-baseline mb-4">
+                <span className="text-xs text-neutral-400">정가 합산 대비 15% 패키지 세이브</span>
+                <div>
+                  <span className="text-2xl font-mono font-black text-white">127,500</span>
+                  <span className="text-xs text-neutral-400 ml-0.5">원</span>
+                </div>
+              </div>
+              <button 
+                onClick={() => {
+                  setSelectedOptions(['rearbumper', 'trunk', 'doorlow', 'dooredge', 'mirror']);
+                  showToast("캠핑 전용 5종 패키지가 장바구니에 담겼습니다!");
+                  document.getElementById('simulator')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="w-full py-3 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 hover:border-neutral-700 rounded-xl text-xs font-bold transition-all text-neutral-200"
+              >
+                본 구성 선택 적용하기
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 5. 안심 자가 시공 가이드 (DIY 팁 멀티 스텝) */}
+      <section className="py-24 bg-neutral-950 border-t border-neutral-900">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-16 max-w-2xl mx-auto">
+            <span className="text-sky-500 text-xs font-bold tracking-widest uppercase">EASY DIY MANUAL</span>
+            <h2 className="text-3xl md:text-4xl font-extrabold mt-2">초보자도 성공하는 자가 설치 4단계</h2>
+            <p className="text-neutral-400 text-sm mt-3">기포나 들뜸 현상 없이 샵 퀄리티를 내는 자가 공정 핵심 시공법입니다.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            {[
+              { 
+                step: "01", 
+                title: "완벽 탈지 및 세척", 
+                desc: "시공 부위의 타르, 철분, 유분기를 알코올이나 전용 카샴푸로 완벽하게 닦아내세요. 먼지 유입 예방이 가장 중요합니다." 
+              },
+              { 
+                step: "02", 
+                title: "윤활 겔 분사", 
+                desc: "제공되는 인스톨겔과 물 희석액을 도장면과 필름 점착면에 넉넉하게 듬뿍 뿌리세요. 윤활력이 좋아야 위치 조정이 편안합니다." 
+              },
+              { 
+                step: "03", 
+                title: "위치 정렬 & 스퀴징", 
+                desc: "필름을 정중앙 가이드에 맞추고 한쪽 끝을 가볍게 누른 뒤, 고무 스퀴지를 사용해 중앙에서 바깥 방향으로 물기를 힘있게 짜냅니다." 
+              },
+              { 
+                step: "04", 
+                title: "끝단 열 밀착 마감", 
+                desc: "부착이 끝나면 엣지 굴곡부를 마른 수건으로 누른 후, 헤어드라이어의 약한 온풍으로 가볍게 열을 가해 흡착력을 높여 마무리합니다." 
+              }
+            ].map((manual, idx) => (
+              <div key={idx} className="bg-neutral-900/40 border border-neutral-800/80 p-6 rounded-2xl relative">
+                <span className="text-4xl font-black font-mono text-neutral-800 block mb-4">{manual.step}</span>
+                <h3 className="text-base font-bold text-neutral-200 mb-2">{manual.title}</h3>
+                <p className="text-xs text-neutral-500 leading-relaxed font-light">{manual.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* 자가 시공 키트 무상 제공 배너 */}
+          <div className="mt-12 p-6 bg-gradient-to-r from-neutral-900 to-sky-950/20 border border-sky-500/20 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-sky-500/10 rounded-xl text-sky-400 shrink-0">
+                <Scissors className="w-6 h-6" />
+              </div>
+              <div className="text-left">
+                <h4 className="font-bold text-sm">전문가용 DIY 올인원 인스톨 세트 전원 무료 제공</h4>
+                <p className="text-xs text-neutral-500 mt-1">극세사 타올, 스퀴지, 윤활 가이드 스프레이, 먼지 제거용 스티커가 패키지 구매 시 전용 컷 필름과 동봉됩니다.</p>
+              </div>
+            </div>
+            <span className="text-xs bg-sky-500 text-black font-black px-4 py-2 rounded-full shrink-0">
+              기본 제공 패키지
+            </span>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 6. FAQ 자주 묻는 질문 아코디언 */}
+      <section id="faq" className="py-24 px-6 max-w-4xl mx-auto border-t border-neutral-900 scroll-mt-6">
+        <div className="text-center mb-16">
+          <span className="text-sky-500 text-xs font-bold tracking-widest uppercase">FAQ</span>
+          <h2 className="text-3xl font-extrabold mt-2">시공 전 궁금한 점을 확인해 보세요</h2>
+        </div>
+
+        <div className="space-y-4">
+          {[
+            { 
+              q: "순정 페인트나 광택이 손상되지는 않나요?", 
+              a: "SHIELDGOOD의 고등급 점착제는 리무벌 특성이 뛰어나 추후 필름을 제거할 때 본드 잔여물이 거의 남지 않으며, 순정 도장 페인트를 전혀 손상시키지 않고 안전하게 박리됩니다." 
+            },
+            { 
+              q: "시간이 지나서 황변이 오면 어떻게 하나요?", 
+              a: "당사 TPU 원단은 기본적으로 수입산 고순도 지방족 우레탄을 사용하여 자외선 차단 필터 처리가 적용되어 있습니다. 일반 저가형 PVC 필름 대비 변색(황변) 및 노화 저항력이 압도적으로 우수합니다." 
+            },
+            { 
+              q: "자가 세차나 고압수를 뿌릴 때 떨어지지 않을까요?", 
+              a: "부착 후 안정기(약 48시간)가 지나면 강력한 밀착력을 가집니다. 다만 세차 시 필름 끝단 마감 테두리에 대고 직각으로 10cm 이내에서 초고압수를 직접 쏘는 행위는 삼가 주시는 것이 안전합니다." 
+            },
+            { 
+              q: "기포가 약간 남아있는데 실패한 건가요?", 
+              a: "미세한 물기포나 겔 잔여물은 시공 직후 남아있는 것이 자연스럽습니다. 가볍게 손가락으로 밀어주고 바람이 잘 통하는 곳에 두시면, 우레탄 필름 특유의 미세 기공(Breathability)을 통해 약 3~7일 이내에 자연 증발되어 깨끗하게 펴집니다." 
+            }
+          ].map((faq, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div 
+                key={idx} 
+                className="bg-neutral-900/40 border border-neutral-800 rounded-2xl overflow-hidden transition-colors"
+              >
+                <button
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  className="w-full p-6 text-left flex justify-between items-center font-bold text-sm text-neutral-100 hover:text-white"
+                >
+                  <span>{faq.q}</span>
+                  <ChevronRight className={`w-4 h-4 text-neutral-500 transition-transform ${isOpen ? 'rotate-90 text-sky-400' : ''}`} />
+                </button>
+                {isOpen && (
+                  <div className="p-6 pt-0 text-xs text-neutral-400 leading-relaxed font-light border-t border-neutral-900">
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 7. 고품격 브랜드 클로징 푸터 */}
+      <footer className="bg-black border-t border-neutral-900 py-24 text-center">
+        <div className="max-w-5xl mx-auto px-6">
+          <h2 className="text-4xl md:text-5xl font-black mb-4 tracking-tighter">
+            SHIELD<span className="text-sky-500">GOOD</span>
+          </h2>
+          <p className="text-xl md:text-2xl font-light text-neutral-300 mb-12">
+            소중한 내 BMW X7 M Sport의 처음 컨디션을 그대로 유지하는 지름길
+          </p>
+          
+          <div className="flex flex-wrap justify-center gap-4 text-xs text-neutral-500 font-medium mb-12">
+            <span>최정밀 3D 레이저 스캐닝 컷</span> <span className="hidden md:inline">•</span>
+            <span>최상급 고무 유연 TPU 레이어</span> <span className="hidden md:inline">•</span>
+            <span>미립자 극안정 자가복원 레이어</span> <span className="hidden md:inline">•</span>
+            <span>제거 시 무잔여 안전 특수 점착</span> <span className="hidden md:inline">•</span>
+            <span className="text-sky-400">초저황변 반영구 설계</span>
+          </div>
+
+          <div className="text-[10px] text-neutral-600 space-y-2">
+            <p>(주) 쉴드굿 프리미엄 라이프 보호 테크놀로지 | 경기도 고양시 일산동구 BMW 정밀 재단 센터</p>
+            <p>© 2026 SHIELDGOOD. All Rights Reserved. BMW X7 M Sport 전용 커팅 데이터 지적 자산 보호 대상.</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* 8. 정교한 맞춤 견적 신청서 모달 */}
+      {isQuoteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-300">
+            
+            {/* 헤더 */}
+            <div className="bg-neutral-950 p-6 border-b border-neutral-800 flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-bold text-white">맞춤 정밀 재단 신청</h3>
+                <p className="text-xs text-neutral-500 mt-1">선택하신 보호부위 사양에 기반하여 신청을 준비합니다.</p>
+              </div>
+              <button 
+                onClick={() => setIsQuoteModalOpen(false)}
+                className="text-neutral-500 hover:text-white text-sm"
+              >
+                닫기
+              </button>
+            </div>
+
+            {/* 모달 내용 */}
+            <div className="p-6 space-y-6">
+              
+              {/* 장바구니 미니 브리핑 */}
+              <div className="bg-neutral-950 p-4 rounded-xl border border-neutral-800 text-xs space-y-2.5">
+                <div className="flex justify-between font-bold text-neutral-400">
+                  <span>선택된 부위 수</span>
+                  <span>{selectedOptions.length}개 부위</span>
+                </div>
+                <div className="max-h-24 overflow-y-auto space-y-1.5 pr-1 font-mono text-[11px] text-neutral-300">
+                  {selectedOptions.map(id => (
+                    <div key={id} className="flex justify-between">
+                      <span>• {options.find(o => o.id === id)?.name}</span>
+                      <span>{options.find(o => o.id === id)?.price.toLocaleString()}원</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-2 border-t border-neutral-800 flex justify-between font-bold text-sm text-sky-400">
+                  <span>최종 혜택 결제액</span>
+                  <span>{pricingData.finalTotal.toLocaleString()}원</span>
+                </div>
+              </div>
+
+              {quoteSubmitted ? (
+                <div className="text-center py-8 space-y-3">
+                  <div className="w-12 h-12 bg-emerald-950 text-emerald-400 p-2.5 rounded-full border border-emerald-500 mx-auto flex items-center justify-center animate-bounce">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-base font-bold text-white">신청서 수신 성공!</h4>
+                  <p className="text-xs text-neutral-400">등록하신 번호로 정밀 가이드 파일 및 해피콜 연락을 즉시 드립니다.</p>
+                </div>
+              ) : (
+                <form onSubmit={handleQuoteSubmit} className="space-y-4 text-xs">
+                  
+                  <div className="space-y-1.5">
+                    <label className="text-neutral-400 font-bold flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-sky-500" />
+                      신청자 성함
+                    </label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="홍길동"
+                      value={quoteForm.name}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, name: e.target.value })}
+                      className="w-full p-3 bg-neutral-950 border border-neutral-800 rounded-lg text-white focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-neutral-400 font-bold flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-sky-500" />
+                      연락처 (해피콜 전송)
+                    </label>
+                    <input 
+                      type="tel" 
+                      required
+                      placeholder="010-1234-5678"
+                      value={quoteForm.phone}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, phone: e.target.value })}
+                      className="w-full p-3 bg-neutral-950 border border-neutral-800 rounded-lg text-white focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-neutral-400 font-bold flex items-center gap-1.5">
+                      <Sliders className="w-3.5 h-3.5 text-sky-500" />
+                      대상 차량 모델 (연식 세부 구분)
+                    </label>
+                    <select 
+                      value={quoteForm.carModel}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, carModel: e.target.value })}
+                      className="w-full p-3 bg-neutral-950 border border-neutral-800 rounded-lg text-white focus:border-sky-500 focus:outline-none"
+                    >
+                      <option value="BMW X7 M Sport (2019-2022)">BMW X7 M Sport (2019-2022) LCI 이전 전용</option>
+                      <option value="BMW X7 Pure Excellence (2019-2022)">BMW X7 Pure Excellence (범퍼 가이드 변경)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-neutral-400 font-bold flex items-center gap-1.5">
+                      <Info className="w-3.5 h-3.5 text-sky-500" />
+                      기타 요청 사항 및 특이 조건
+                    </label>
+                    <textarea 
+                      placeholder="예: 조수석 문 손잡이 1개 추가 단품 요청합니다."
+                      rows="3"
+                      value={quoteForm.note}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, note: e.target.value })}
+                      className="w-full p-3 bg-neutral-950 border border-neutral-800 rounded-lg text-white focus:border-sky-500 focus:outline-none resize-none"
+                    />
+                  </div>
+
+                  <div className="pt-4 border-t border-neutral-800 flex gap-3">
+                    <button 
+                      type="button" 
+                      onClick={() => setIsQuoteModalOpen(false)}
+                      className="w-1/3 py-3 bg-neutral-950 hover:bg-neutral-900 text-neutral-400 font-bold rounded-lg border border-neutral-800 text-center"
+                    >
+                      취소
+                    </button>
+                    <button 
+                      type="submit" 
+                      className="w-2/3 py-3 bg-sky-500 hover:bg-sky-400 text-black font-extrabold rounded-lg text-center"
+                    >
+                      최종 맞춤 패키지 정밀 전송
+                    </button>
+                  </div>
+
+                </form>
+              )}
+
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
+
+export default App;
